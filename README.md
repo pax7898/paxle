@@ -1,4 +1,4 @@
-# Paxdle
+# Paxle
 
 Quiz a indizi per indovinare i film che Pasquale ha visto negli ultimi giorni. Ogni quiz ha indizi graduali, un numero limitato di tentativi, una classifica e, a fine gioco, la scheda completa del film.
 
