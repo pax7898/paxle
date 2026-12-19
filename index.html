@@ -207,6 +207,18 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 @media(min-width:900px){html{font-size:18px}.fc b{font-size:1rem}.fc .sm{font-size:.85rem}.fc .chip{font-size:.8rem}.mc .mb{grid-template-columns:14rem 1fr}}
 @media(min-width:1300px){html{font-size:20px}}
 @media(min-width:1700px){html{font-size:21px}}
+.av.em{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-size:1.4rem;line-height:1;border:2px solid var(--ink)}
+.av.big{width:5rem;height:5rem;font-size:2.6rem}
+.ph-head{display:flex;align-items:center;gap:1rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem}
+.st{background:#fff;border:3px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);padding:.7rem .8rem;display:flex;flex-direction:column;animation:reveal .5s cubic-bezier(.2,.8,.2,1) both}
+.st b{font:400 1.6rem/1.1 'Bowlby One',sans-serif}
+.st span{font-weight:700;font-size:.9rem}
+.avh{margin:1rem 0 .4rem;font:400 1rem 'Bowlby One',sans-serif}
+.avg{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.avb{display:flex;flex-direction:column;align-items:center;gap:.2rem;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:.4rem .2rem;cursor:pointer;font:inherit;color:var(--ink)}
+.avb small{font-size:.7rem;font-weight:700}
+.avb.on{border-color:var(--blue);box-shadow:3px 3px 0 var(--blue)}
 </style>
 </head>
 <body>
@@ -282,13 +294,12 @@ function login(mode = 'in') {
 function render() {
   const t = (id, l) => `<button class="${tab === id ? 'on' : ''}" data-t="${id}">${l}</button>`;
   app.innerHTML = marq() + '<div id="view"></div>';
-  const nv = document.getElementById('nav'); nv.hidden = false; nv.innerHTML = `${t('play','Gioca')}${t('archive','Archivio')}${t('board','Classifica')}${t('rules','Regole')}${me.role === 'admin' ? t('admin','Admin') : ''}<span class="sp"></span><button id="out">Esci</button>`;
+  const nv = document.getElementById('nav'); nv.hidden = false; nv.innerHTML = `${t('play','Gioca')}${t('archive','Archivio')}${t('board','Classifica')}${t('rules','Regole')}${t('profile','Profilo')}${me.role === 'admin' ? t('admin','Admin') : ''}`;
   document.getElementById('scroll').scrollTop = 0;
-  nv.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; openId = null; pgPlay = 9; pgArch = 9; render(); });
-  document.getElementById('out').onclick = () => sb.auth.signOut();
+  nv.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; openId = null; pgPlay = 9; pgArch = 9; pgProf = 9; render(); });
   const v = document.getElementById('view');
   if (openId) return puzzle(v, openId);
-  ({ play, archive, board, rules, admin })[tab](v);
+  ({ play, archive, board, rules, profile, admin })[tab](v);
 }
 
 async function play(v) {
@@ -399,6 +410,53 @@ async function puzzle(v, id, note = '', fresh = true) {
   }
 }
 
+async function profile(v) {
+  const [{ data: at }, { data: sv }, { data: gv }, { data: ms }, { data: lb }, { data: pr }, { data: ar }] = await Promise.all([
+    sb.from('attempts').select('movie_id,is_correct,skipped').eq('user_id', me.id),
+    sb.from('solves').select('movie_id,attempts_used,points').eq('user_id', me.id),
+    sb.from('giveups').select('movie_id').eq('user_id', me.id),
+    sb.from('movies').select('id,num,max_attempts').in('status', ['active', 'closed']).order('num', { ascending: true }),
+    sb.from('leaderboard').select('id,points').order('points', { ascending: false }),
+    sb.from('profiles').select('created_at').eq('id', me.id).single(),
+    posters()]);
+  const A = at || [], S = sv || [], G = gv || [], M = ms || [], L = lb || [];
+  const solved = m => S.find(s => s.movie_id === m.id), gave = m => G.some(g => g.movie_id === m.id), cnt = m => A.filter(a => a.movie_id === m.id).length;
+  const played = M.filter(m => cnt(m) || solved(m) || gave(m)), over = played.filter(m => solved(m) || gave(m) || cnt(m) >= m.max_attempts);
+  let cur = 0, best = 0; over.forEach(m => { if (solved(m)) { cur++; best = Math.max(best, cur); } else cur = 0; });
+  const pts = S.reduce((t, s) => t + s.points, 0), i = L.findIndex(r => r.id === me.id), rank = i < 0 ? null : L.findIndex(r => r.points === L[i].points) + 1;
+  const tiles = [['Posizione', rank ? `${rank}°` : '—', rank ? `su ${L.length} giocatori` : 'nessun punto'], ['Punti', pts], ['Film indovinati', S.length, `su ${played.length} giocati`],
+    ['Successo', played.length ? Math.round(100 * S.length / played.length) + '%' : '—'], ['Al primo colpo', S.filter(s => s.attempts_used === 1).length],
+    ['Media tentativi', S.length ? (S.reduce((t, s) => t + s.attempts_used, 0) / S.length).toFixed(1) : '—', 'sui film indovinati'],
+    ['Tentativi totali', A.length], ['Errori', A.filter(a => !a.is_correct && !a.skipped).length], ['Indizi saltati', A.filter(a => a.skipped).length], ['Rese', G.length],
+    ['Miglior punteggio', S.length ? Math.max(...S.map(s => s.points)) : '—'], ['Serie attuale', cur, `record ${best}`],
+    ['Completamento', M.length ? Math.round(100 * played.length / M.length) + '%' : '—', `${played.length} di ${M.length} quiz`], ['Iscritto dal', fmt(pr?.created_at)]];
+  v.innerHTML = `<div class="ph-head">${avatar(me.avatar, me.name, 'av big')}<div><h2 class="pg" style="margin:0">${esc(me.name)}</h2><div class="muted">${me.role === 'admin' ? 'Admin · ' : ''}${rank ? `${rank}° in classifica` : 'Non ancora in classifica'}</div></div></div>
+    <button class="btn ghost" id="chav" style="width:100%;margin:1rem 0">Scegli il tuo avatar</button><div id="avp" hidden></div>
+    <h2 style="margin:.5rem 0 .6rem">Le tue statistiche</h2><div class="stats">${tiles.map(([l, x, s]) => `<div class="st"><b>${x}</b><span>${l}</span>${s ? `<small class="muted">${s}</small>` : ''}</div>`).join('')}</div>
+    <h2 style="margin:1.5rem 0 .6rem">I tuoi film</h2><div class="grid" id="pl"></div><div id="pm"></div>
+    <button class="btn bt-give" id="out" style="width:100%;margin-top:1.5rem">Esci</button>`;
+  document.getElementById('out').onclick = () => sb.auth.signOut();
+  document.getElementById('chav').onclick = () => {
+    const box = document.getElementById('avp'); box.hidden = !box.hidden; if (box.hidden) return;
+    const grp = (c, t) => `<h3 class="avh">${t}</h3><div class="avg">${AV.filter(a => a[3] === c).map(a => `<button class="avb ${me.avatar === a[0] ? 'on' : ''}" data-a="${a[0]}" aria-label="${a[2]}"><span class="av em" style="background:${a[4]}">${a[1]}</span><small>${a[2]}</small></button>`).join('')}</div>`;
+    box.innerHTML = grp('a', 'Animazione') + grp('l', 'Live action') + '<button class="btn ghost" data-a="" style="width:100%;margin-top:.8rem">Usa la mia iniziale</button>';
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.rpc('set_avatar', { p_avatar: b.dataset.a || null });
+      if (error) return toast(error.message);
+      me.avatar = b.dataset.a || null; toast('Avatar aggiornato'); profile(v);
+    });
+  };
+  const hist = played.slice().reverse(), st = m => { const s = solved(m); return s ? [`Indovinato · ${s.points}`, 's-ok'] : gave(m) ? ['Arreso', 's-end'] : cnt(m) >= m.max_attempts ? ['Finito', 's-end'] : [`In corso ${cnt(m)}/${m.max_attempts}`, 's-go']; };
+  const draw = () => {
+    const pl = document.getElementById('pl');
+    pl.innerHTML = hist.slice(0, pgProf).map(m => { const [s, c] = st(m), p = (ar || []).find(x => x.id === m.id)?.poster; return `<div class="fc" tabindex="0" role="button" data-id="${m.id}" aria-label="Film ${m.num}, ${s}"><b>Film ${m.num}</b>${p ? `<img src="${esc(p)}" alt="" loading="lazy">` : '<div class="ph">?</div>'}<span class="chip ${c}">${s}</span></div>`; }).join('') || '<p class="muted">Non hai ancora giocato nessun film.</p>';
+    pl.querySelectorAll('[data-id]').forEach(c => { c.onclick = () => { openId = +c.dataset.id; render(); }; c.onkeydown = e => { if (e.key === 'Enter') c.click(); }; });
+    document.getElementById('pm').innerHTML = moreBtn(hist.length, pgProf);
+    const mo = document.getElementById('more'); if (mo) mo.onclick = () => { pgProf += 9; draw(); };
+  };
+  draw();
+}
+
 async function posters() {
   if (me.role !== 'admin') return sb.rpc('archive_list');
   const r = await sb.from('movies').select('id,num,status,movie_details(poster_url)').in('status', ['active', 'closed']).order('num', { ascending: false });
@@ -420,6 +478,11 @@ async function archive(v) {
   draw();
 }
 
+// Avatar: archetipi del cinema (emoji), non personaggi protetti da copyright. [chiave, emoji, nome, gruppo, colore]
+const AV = [['robot','🤖','Robot','a','#B9C4FF'],['fantasma','👻','Fantasmino','a','#E8E8F5'],['alieno','👽','Alieno','a','#B8F0B8'],['drago','🐉','Draghetto','a','#FFD2A6'],['pesce','🐠','Pesciolino','a','#A8E4F5'],['dino','🦖','Dinosauro','a','#C8EDA0'],['orso','🐻','Orsetto','a','#F2D0A9'],['volpe','🦊','Volpe','a','#FFC9A0'],
+  ['detective','🕵️','Detective','l','#D9D9D9'],['astronauta','🧑‍🚀','Astronauta','l','#C9D6FF'],['cowboy','🤠','Cowboy','l','#F5D79A'],['pirata','🏴‍☠️','Pirata','l','#CFCFCF'],['ninja','🥷','Ninja','l','#BFBFBF'],['mago','🧙','Mago','l','#D8C4F5'],['vampiro','🧛','Vampiro','l','#F5B7C5'],['supereroe','🦸','Supereroe','l','#FFB3B3']];
+const avMap = Object.fromEntries(AV.map(a => [a[0], a]));
+const avatar = (key, name, cls = 'av') => { const a = avMap[key]; return a ? `<span class="${cls} em" style="background:${a[4]}" role="img" aria-label="${a[2]}">${a[1]}</span>` : `<span class="${cls}">${esc((name || '?').trim()[0]?.toUpperCase())}</span>`; };
 const MEDAL = { 1: ['#F5B800', '#9A6B00'], 2: ['#C9D1D9', '#6B7580'], 3: ['#D98B4B', '#7A4418'] };
 const badge = r => {
   if (r > 3) return `<span class="rn">${r}</span>`;
@@ -435,7 +498,7 @@ async function board(v) {
   const mine = data.find(r => r.id === me.id);
   let shown = 10, q = '';
   v.innerHTML = `<h2 class="pg">Classifica</h2>${mine ? `<div class="mine">${badge(mine.rank)}<div><b>La tua posizione</b><div class="sub">${mine.points} punti · ${mine.films} film</div></div></div>` : ''}${data.length > 10 ? '<input id="bq" placeholder="Cerca giocatore" aria-label="Cerca giocatore" autocomplete="off">' : ''}<div id="bl"></div><div id="bm"></div>`;
-  const row = (r, i) => `<div class="rk ${r.id === me.id ? 'me' : ''} ${r.rank <= 3 ? 'g' + r.rank : ''}" style="--i:${i}" data-u="${r.id}">${badge(r.rank)}<span class="av">${ini(r.name)}</span><div class="rt"><b>${esc(r.name)}${r.id === me.id ? ' <span class="chip">Tu</span>' : ''}</b><div class="bar"><i style="width:${Math.round(100 * r.points / max)}%"></i></div></div><div class="rp"><b class="pts">${r.points}</b><small class="muted">${r.films} film</small></div></div>`;
+  const row = (r, i) => `<div class="rk ${r.id === me.id ? 'me' : ''} ${r.rank <= 3 ? 'g' + r.rank : ''}" style="--i:${i}" data-u="${r.id}">${badge(r.rank)}${avatar(r.avatar, r.name)}<div class="rt"><b>${esc(r.name)}${r.id === me.id ? ' <span class="chip">Tu</span>' : ''}</b><div class="bar"><i style="width:${Math.round(100 * r.points / max)}%"></i></div></div><div class="rp"><b class="pts">${r.points}</b><small class="muted">${r.films} film</small></div></div>`;
   const draw = () => {
     const list = q ? data.filter(r => (r.name || '').toLowerCase().includes(q)) : data, vis = q ? list : list.slice(0, shown);
     document.getElementById('bl').innerHTML = vis.map(row).join('') || '<p class="muted">Nessun giocatore trovato.</p>';
@@ -550,7 +613,7 @@ const reload = () => admin(document.getElementById('view'));
 const fmt = d => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 const dt = d => d ? new Date(d).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const moreBtn = (total, shown) => total > shown ? '<button class="btn ghost" id="more" style="width:100%;margin-top:1rem">Carica altri film</button>' : '';
-let pgPlay = 9, pgArch = 9;
+let pgPlay = 9, pgArch = 9, pgProf = 9;
 const toLocal = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 function toast(msg, undo) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;

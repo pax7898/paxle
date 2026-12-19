@@ -13,6 +13,7 @@ App web statica, gratuita da ospitare: **GitHub Pages** (frontend) + **Supabase*
 - **Salta indizio** sblocca subito il prossimo indizio senza rispondere (conta come un tentativo); **Mi arrendo** è disponibile in qualsiasi momento (nessun punto).
 - Dal 6° indizio compaiono fotogrammi del film (toccali per ingrandirli).
 - A fine quiz si apre la scheda del film (locandina, regia, cast, trama, note) e il percorso fatto.
+- **Profilo**: avatar a scelta (archetipi del cinema, animazione e live action, mostrati in classifica) e statistiche personali.
 - **Archivio** a griglia, **Classifica** in diretta, **Regole** con il punteggio.
 
 **Admin**
@@ -66,7 +67,7 @@ File unico, JavaScript vanilla, nessuna dipendenza da installare (supabase-js e 
 | Stile (`<style>`) | Token colore (`--bg`, `--ink`, `--pink`, `--blue`), insegna, ciak, biglietti degli indizi, griglie di card, animazioni (`reveal`, `fall`), barra di navigazione in basso su mobile |
 | Accesso | `boot()` legge la sessione e il profilo; `login()` gestisce accesso e registrazione (con codice di invito); un canale Realtime avvisa quando qualcuno indovina |
 | Navigazione | `render()` disegna insegna e menu e smista tra `play`, `archive`, `board`, `rules`, `admin`. `openId` apre un singolo quiz |
-| Player | `play()` card dei quiz attivi · `puzzle()` quiz in corso e pagina finale · `archive()` · `board()` · `rules()` |
+| Player | `play()` card dei quiz attivi · `puzzle()` quiz in corso e pagina finale · `archive()` · `board()` · `profile()` · `rules()` |
 | Admin | `admin()` schede Film / + Nuovo · `filmList()` lista e azioni · `editor()` indizi e programmazione · `newFilm()` ricerca TMDB e creazione · `attDetail()` tentativi per giocatore · `usersView()`, `userDetail()`, `userFilm()` vista Utenti |
 | Utilità | `filmCard()` scheda film · `ticket()` e `shade()` indizi con scala di blu · `attList()` tentativi · `toast()` · `confetti()` · `esc()` (escape HTML) · `fmt()` date |
 
@@ -108,6 +109,7 @@ File unico, JavaScript vanilla, nessuna dipendenza da installare (supabase-js e 
 | `admin_users()` | Elenco utenti con date di registrazione e ultimo accesso (solo admin, senza email) |
 | `register / login_key` | Registrazione con nome utente + codice di invito; calcola l'identificativo interno di accesso |
 | `admin_set_password` | L'admin reimposta la password di un utente (non c'è recupero via email) |
+| `set_avatar(avatar)` | Imposta l'avatar del giocatore (chiave dell'elenco avatar dell'app) |
 | `ping()` | Piccola lettura per tenere attivo il progetto |
 | vista `leaderboard` | Somma dei punti per utente |
 
@@ -128,7 +130,7 @@ File unico, JavaScript vanilla, nessuna dipendenza da installare (supabase-js e 
 4. Registrati e diventa admin: `update profiles set role='admin' where norm(name)=norm('IlTuoNomeUtente');`
 5. Facoltativo: segreti GitHub `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL` (Session pooler), `BACKUP_PASSPHRASE` per ping e backup.
 
-Per un database già esistente, esegui in ordine le migrazioni mancanti: TMDB → v2 (numerazione, programmazione, suggerimenti) → v3 (scheda a fine quiz) → v4 (10 tentativi) → v5 (resa) → v6 (archivio con locandine) → v7 (fotogrammi negli indizi) → v8 (resa sempre disponibile) → v9 (vista Utenti) → v10 (archivio completo per l'admin) → v11 (ruoli ed eliminazione utenti) → v12 (salta indizio) → v13 (accesso con nome utente, senza email), più l'aggiornamento dei nomi romanizzati.
+Per un database già esistente, esegui in ordine le migrazioni mancanti: TMDB → v2 (numerazione, programmazione, suggerimenti) → v3 (scheda a fine quiz) → v4 (10 tentativi) → v5 (resa) → v6 (archivio con locandine) → v7 (fotogrammi negli indizi) → v8 (resa sempre disponibile) → v9 (vista Utenti) → v10 (archivio completo per l'admin) → v11 (ruoli ed eliminazione utenti) → v12 (salta indizio) → v13 (accesso con nome utente, senza email) → v14 (avatar e profilo), più l'aggiornamento dei nomi romanizzati.
 
 ## Limiti noti
 
