@@ -1,6 +1,6 @@
-# Paxdle: guida completa all'hosting gratuito
+# Paxle: guida completa all'hosting gratuito
 
-Questa guida porta Paxdle online da zero, senza costi, fino al primo film giocabile. Sostituisce le vecchie guide (`README_GUIDA`, `GUIDA_TMDB`, `MANUTENZIONE`).
+Questa guida porta Paxle online da zero, senza costi, fino al primo film giocabile. Sostituisce le vecchie guide (`README_GUIDA`, `GUIDA_TMDB`, `MANUTENZIONE`).
 
 **Cosa usiamo (tutto gratuito)**
 
@@ -19,7 +19,7 @@ Questa guida porta Paxdle online da zero, senza costi, fino al primo film giocab
 ## A. Supabase: database e login
 
 1. Vai su **supabase.com** → **Start your project** e accedi.
-2. **New project**: scegli l'organizzazione, un nome (es. `paxdle`), una **Database password** (salvala in un posto sicuro), come **Region** una europea (es. Frankfurt), piano **Free**. Premi **Create new project** e attendi un paio di minuti.
+2. **New project**: scegli l'organizzazione, un nome (es. `paxle`), una **Database password** (salvala in un posto sicuro), come **Region** una europea (es. Frankfurt), piano **Free**. Premi **Create new project** e attendi un paio di minuti.
 3. **Crea il database.** Nel menu a sinistra apri **SQL Editor → New query**. Apri `database/schema.sql` (dal repo o dai file scaricati), copia **tutto** il contenuto, incollalo e premi **Run**. Deve comparire "Success". Lo script crea tabelle, regole di sicurezza, funzioni di gioco, classifica, permessi, funzione di ping e integrazione TMDB.
 4. **Imposta il codice di invito.** Il codice segreto serve a chi si registra. In una nuova query esegui (sostituendo il testo tra apici):
    ```sql
@@ -28,7 +28,7 @@ Questa guida porta Paxdle online da zero, senza costi, fino al primo film giocab
    Il codice non distingue maiuscole e minuscole. Lo cambi quando vuoi con la stessa riga: gli utenti già iscritti non sono toccati.
 5. **Impostazioni di accesso.** **Authentication → Sign In / Providers**:
    - **disattiva "Allow new users to sign up"**: gli account si creano solo dal sito, con nome utente e codice di invito, senza email (la registrazione standard di Supabase chiede un'email e non serve);
-   - lascia attivo il provider **Email** con password (è quello che gestisce l'accesso: dietro le quinte ogni utente ha un identificativo interno tipo `nome@paxdle.invalid`, non reale e mai mostrato). **Save**.
+   - lascia attivo il provider **Email** con password (è quello che gestisce l'accesso: dietro le quinte ogni utente ha un identificativo interno tipo `nome@paxle.invalid`, non reale e mai mostrato). **Save**.
 6. **Opzionale, contro i bot:** **Authentication → Attack Protection** → abilita il CAPTCHA.
 7. **Copia i due valori che servono al sito.**
    - **Project URL** (tipo `https://abcdefgh.supabase.co`): dal pulsante **Connect** in alto oppure da **Project Settings → Data API**.
