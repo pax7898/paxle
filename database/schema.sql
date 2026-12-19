@@ -469,6 +469,21 @@ begin
     from (select e.v from jsonb_array_elements(coalesce(d->'results','[]'::jsonb)) as e(v) limit 6) r), '[]'::jsonb);
 end $$;
 
+-- AGGIORNAMENTO v14: avatar dei giocatori (mostrato in classifica) e scheda profilo
+alter table profiles add column if not exists avatar text;
+
+create or replace function set_avatar(p_avatar text) returns void language plpgsql security definer set search_path=public as $$
+begin
+  if auth.uid() is null then raise exception 'Accesso richiesto'; end if;
+  if p_avatar is not null and p_avatar !~ '^[a-z0-9_-]{1,20}$' then raise exception 'Avatar non valido'; end if;
+  update profiles set avatar = p_avatar where id = auth.uid();
+end $$;
+grant execute on function set_avatar(text) to authenticated;
+
+create or replace view leaderboard with (security_invoker=true) as
+  select p.id, p.name, sum(s.points)::int as points, count(*)::int as films, p.avatar
+  from solves s join profiles p on p.id=s.user_id group by p.id, p.name, p.avatar;
+
 -- Dopo la tua registrazione, rendi te stesso admin:
 -- update profiles set role='admin' where norm(name)=norm('IlTuoNomeUtente');
 -- Per cambiare il codice in seguito:
